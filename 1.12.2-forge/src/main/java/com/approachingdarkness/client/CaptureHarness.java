@@ -173,12 +173,12 @@ public final class CaptureHarness {
         server.addScheduledTask(new Runnable() {
             @Override
             public void run() {
-                run(server, "gamerule doDaylightCycle false");
-                run(server, "weather clear");
-                run(server, "ad night new");
-                run(server, "title @a times 0 100 10");
-                run(server, "title @a title {\"text\":\"Approaching Darkness\",\"color\":\"white\",\"bold\":true}");
-                run(server, "title @a subtitle {\"text\":\"New Moon nights are pitch black - no natural light\",\"color\":\"gray\"}");
+                exec(server, "gamerule doDaylightCycle false");
+                exec(server, "weather clear");
+                exec(server, "ad night new");
+                exec(server, "title @a times 0 100 10");
+                exec(server, "title @a title {\"text\":\"Approaching Darkness\",\"color\":\"white\",\"bold\":true}");
+                exec(server, "title @a subtitle {\"text\":\"New Moon nights are pitch black - no natural light\",\"color\":\"gray\"}");
             }
         });
     }
@@ -192,15 +192,15 @@ public final class CaptureHarness {
             @Override
             public void run() {
                 for (String command : commands) {
-                    run(server, command);
+                    exec(server, command);
                 }
             }
         });
     }
 
-    private static void run(MinecraftServer server, String command) {
-        String result = server.getCommandManager().executeCommand(server, command);
-        LOGGER.info("[ApproachingDarkness] capture: command '{}' -> {}", command, result);
+    private static void exec(MinecraftServer server, String command) {
+        int result = server.getCommandManager().executeCommand(server, command);
+        LOGGER.info("[ApproachingDarkness] capture: command '{}' -> result={}", command, result);
     }
 
     private void lockCamera(Minecraft mc) {
@@ -320,9 +320,9 @@ public final class CaptureHarness {
 
         // Torches lining the path (real light sources so the blackout contrast is visible).
         int[][] torchOffsets = {
-                {0, 1, 0}, {-2, 2, 0}, {2, 2, 0}, {-2, 5, 0}, {2, 5, 0},
-                {-2, 8, 0}, {2, 8, 0}, {-4, 0, 0}, {4, 0, 0},
-                {-4, 6, 0}, {4, 6, 0}
+                {-2, 2}, {2, 2}, {-2, 5}, {2, 5},
+                {-2, 8}, {2, 8}, {-4, 0}, {4, 0},
+                {-4, 6}, {4, 6}
         };
         for (int[] o : torchOffsets) {
             BlockPos pos = new BlockPos(cx + o[0], gy + 1, cz + o[1]);
