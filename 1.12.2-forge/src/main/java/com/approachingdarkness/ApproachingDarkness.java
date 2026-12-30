@@ -3,10 +3,12 @@ package com.approachingdarkness;
 import com.approachingdarkness.client.ClientEvents;
 import com.approachingdarkness.command.CommandApproachingDarkness;
 import com.approachingdarkness.rules.DarknessRules;
+import com.approachingdarkness.stage.MoonStageEnforcer;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
 import net.minecraftforge.fml.common.event.FMLServerStartingEvent;
+import net.minecraftforge.fml.common.event.FMLServerStoppedEvent;
 import net.minecraftforge.fml.relauncher.Side;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -29,9 +31,11 @@ public final class ApproachingDarkness {
     @Mod.EventHandler
     public void preInit(FMLPreInitializationEvent event) {
         LOGGER.info("[ApproachingDarkness] preInit version={} side={} "
-                        + "(pitch-black night = overworld new moon phase {} + night ticks {}..{})",
+                        + "(pitch-black night = overworld new moon phase {} + sun fully gone ticks {}..{})",
                 VERSION, event.getSide(), DarknessRules.NEW_MOON_PHASE,
                 DarknessRules.NIGHT_START_TICK, DarknessRules.NIGHT_END_TICK - 1);
+        MinecraftForge.EVENT_BUS.register(new MoonStageEnforcer());
+        LOGGER.info("[ApproachingDarkness] moon-stage enforcer registered (remembered /ad stage survives /time set until night ends)");
         if (event.getSide() == Side.CLIENT) {
             MinecraftForge.EVENT_BUS.register(new ClientEvents());
             LOGGER.info("[ApproachingDarkness] client fog handler registered; blackout rendering is active "
@@ -44,7 +48,13 @@ public final class ApproachingDarkness {
 
     @Mod.EventHandler
     public void serverStarting(FMLServerStartingEvent event) {
+        MoonStageEnforcer.reset();
         event.registerServerCommand(new CommandApproachingDarkness());
         LOGGER.info("[ApproachingDarkness] command /approachingdarkness (aliases /ad, /darkness) registered");
+    }
+
+    @Mod.EventHandler
+    public void serverStopped(FMLServerStoppedEvent event) {
+        MoonStageEnforcer.reset();
     }
 }

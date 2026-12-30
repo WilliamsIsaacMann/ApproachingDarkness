@@ -14,9 +14,11 @@ import java.util.Locale;
  *       (the moonless night).</li>
  *   <li>{@code World.getWorldTime()} drives both the phase and the clock; the
  *       server sends it to clients with {@code SPacketTimeUpdate}.</li>
- *   <li>Vanilla marks the world as night when its skylight subtraction reaches
- *       4 (see {@code WorldProvider.isDaytime}). With a clear sky that happens
- *       for time-of-day ticks 12541 through 23459.</li>
+ *   <li>In 1.12.2 vanilla starts mob-night at tick 12541, while the rendered sun
+ *       quad (30 blocks half-size at distance 100, rotated by celestialAngle*360)
+ *       is still visibly above the horizon until tick 13803. The "sun fully
+ *       gone" blackout window used here is the period where the whole sun quad
+ *       is below the horizon: time-of-day ticks 13803 through 22197.</li>
  * </ul>
  */
 public final class DarknessRules {
@@ -29,10 +31,25 @@ public final class DarknessRules {
     /** New moon: no moon is visible at night. */
     public static final int NEW_MOON_PHASE = 4;
 
-    /** First time-of-day tick at which vanilla clear-sky skylight subtraction is 4 (night). */
-    public static final long NIGHT_START_TICK = 12541L;
-    /** First time-of-day tick at which vanilla clear-sky skylight subtraction drops back to 3 (day). */
-    public static final long NIGHT_END_TICK = 23460L;
+    /**
+     * First time-of-day tick at which the whole rendered sun quad is below the
+     * horizon (sun fully gone). Computed from the vanilla 1.12.2 sun geometry
+     * ({@code 100*cos(theta) + 30*|sin(theta)| < 0}) with float32 celestial angle.
+     */
+    public static final long NIGHT_START_TICK = 13803L;
+    /**
+     * First time-of-day tick at which the top edge of the sun quad reappears;
+     * the sun-fully-gone blackout window ends here.
+     */
+    public static final long NIGHT_END_TICK = 22198L;
+    /** Tick at which the sun starts setting (18:00 clock); used for evening stage enforcement. */
+    public static final long EVENING_START_TICK = 12000L;
+    /** Midnight tick (00:00 clock), safely inside the sun-fully-gone window. */
+    public static final long MIDNIGHT_TICK = 18000L;
+
+    /** Vanilla 1.12.2 RenderGlobal sun quad: half-size 30 at distance 100. */
+    public static final double SUN_DISTANCE = 100.0D;
+    public static final double SUN_HALF_SIZE = 30.0D;
 
     private static final String[] PHASE_NAMES = {
             "Full Moon",
@@ -111,8 +128,25 @@ public final class DarknessRules {
     }
 
     /**
-     * Whether it is night in the overworld, matching vanilla's clear-sky
-     * skylight rules. Time-of-day ticks [12541, 23460) are night.
+     * Vertical position of the topmost corner of the rendered sun quad
+     * relative to the horizon, in the same arbitrary units as vanilla: the sun
+     * sits at y=100 and the quad spans +/-30, rotated by celestialAngle*360
+     * around the X axis. Positive = at least part of the sun is above the
+     * horizon; negative = the whole sun is below the horizon.
+     */
+    public static double sunTopHeight(long worldTime) {
+        double theta = (double) celestialAngle(worldTime) * Math.PI * 2.0D;
+        return SUN_DISTANCE * Math.cos(theta) + SUN_HALF_SIZE * Math.abs(Math.sin(theta));
+    }
+
+    /** True when the entire sun quad is below the horizon (sun fully gone). */
+    public static boolean isSunFullyGone(long worldTime) {
+        return sunTopHeight(worldTime) < 0.0D;
+    }
+
+    /**
+     * Whether the sun is fully gone in the overworld. Time-of-day ticks
+     * [13803, 22198) - see {@link #NIGHT_START_TICK} / {@link #NIGHT_END_TICK}.
      */
     public static boolean isNight(long worldTime) {
         long timeOfDay = Math.floorMod(worldTime, (long) TICKS_PER_DAY);
@@ -167,6 +201,25 @@ public final class DarknessRules {
         int deltaDays = Math.floorMod(phase - currentTonightPhase, PHASE_COUNT);
         long newDay = day + deltaDays;
         return newDay * (long) TICKS_PER_DAY + timeOfDay;
+    }
+
+    /**
+     * World time at midnight ({@link #MIDNIGHT_TICK}) of the target night, so
+     * the night currently underway or coming next has the requested moon
+     * stage. Unlike {@link #timeForPhaseTonight(long, int)} this deliberately
+     * jumps the clock forward to midnight of that night (keeping the correct
+     * vanilla day index so the moon phase really is the requested stage).
+     */
+    public static long timeForNightNow(long worldTime, int targetPhase) {
+        int phase = Math.floorMod(targetPhase, PHASE_COUNT);
+        long safeTime = Math.max(0L, worldTime);
+        long day = Math.floorDiv(safeTime, (long) TICKS_PER_DAY);
+        long timeOfDay = Math.floorMod(safeTime, (long) TICKS_PER_DAY);
+        long upcomingNightDay = day + (timeOfDay >= NIGHT_END_TICK ? 1L : 0L);
+        int currentPhase = (int) Math.floorMod(upcomingNightDay, (long) PHASE_COUNT);
+        int deltaDays = Math.floorMod(phase - currentPhase, PHASE_COUNT);
+        long nightDay = upcomingNightDay + (long) deltaDays;
+        return nightDay * (long) TICKS_PER_DAY + MIDNIGHT_TICK;
     }
 
     /**

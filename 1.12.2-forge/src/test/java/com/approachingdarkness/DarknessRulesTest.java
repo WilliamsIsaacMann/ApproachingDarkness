@@ -22,33 +22,54 @@ class DarknessRulesTest {
     }
 
     @Test
-    void nightWindowMatchesVanillaClearSkySkylight() {
+    void vanillaSkylightCurveRemainsUnchanged() {
         assertEquals(3, DarknessRules.clearSkySkylightSubtracted(12540L));
         assertEquals(4, DarknessRules.clearSkySkylightSubtracted(12541L));
         assertEquals(11, DarknessRules.clearSkySkylightSubtracted(18000L));
         assertEquals(4, DarknessRules.clearSkySkylightSubtracted(23459L));
         assertEquals(3, DarknessRules.clearSkySkylightSubtracted(23460L));
         assertEquals(0, DarknessRules.clearSkySkylightSubtracted(6000L));
+    }
+
+    @Test
+    void nightWindowIsSunFullyGoneNotVanillaMobNight() {
+        // Vanilla mob-night begins at 12541 while the huge rendered sun quad is still visibly up.
+        assertTrue(DarknessRules.sunTopHeight(12541L) > 0.0D);
+        assertTrue(DarknessRules.sunTopHeight(13000L) > 0.0D);
+        assertTrue(DarknessRules.sunTopHeight(13802L) > 0.0D);
+        assertTrue(DarknessRules.sunTopHeight(13803L) < 0.0D);
+        assertTrue(DarknessRules.sunTopHeight(18000L) < 0.0D);
+        assertTrue(DarknessRules.sunTopHeight(22197L) < 0.0D);
+        assertTrue(DarknessRules.sunTopHeight(22198L) > 0.0D);
+
+        assertFalse(DarknessRules.isSunFullyGone(13802L));
+        assertTrue(DarknessRules.isSunFullyGone(13803L));
+        assertTrue(DarknessRules.isSunFullyGone(22197L));
+        assertFalse(DarknessRules.isSunFullyGone(22198L));
 
         assertFalse(DarknessRules.isNight(0L));
         assertFalse(DarknessRules.isNight(6000L));
-        assertFalse(DarknessRules.isNight(12540L));
-        assertTrue(DarknessRules.isNight(12541L));
+        assertFalse(DarknessRules.isNight(12541L));
+        assertFalse(DarknessRules.isNight(13000L));
+        assertFalse(DarknessRules.isNight(13802L));
+        assertTrue(DarknessRules.isNight(13803L));
         assertTrue(DarknessRules.isNight(18000L));
-        assertTrue(DarknessRules.isNight(23459L));
-        assertFalse(DarknessRules.isNight(23460L));
+        assertTrue(DarknessRules.isNight(22197L));
+        assertFalse(DarknessRules.isNight(22198L));
         assertFalse(DarknessRules.isNight(23999L));
     }
 
     @Test
-    void blackoutIsOnlyNewMoonAtNight() {
+    void blackoutIsOnlyNewMoonWhenSunFullyGone() {
+        assertTrue(DarknessRules.isBlackout(4L * DAY + 13803L));
         assertTrue(DarknessRules.isBlackout(4L * DAY + 18000L));
-        assertTrue(DarknessRules.isBlackout(4L * DAY + 12541L));
-        assertTrue(DarknessRules.isBlackout(4L * DAY + 23459L));
+        assertTrue(DarknessRules.isBlackout(4L * DAY + 22197L));
 
         assertFalse(DarknessRules.isBlackout(4L * DAY + 6000L));   // new moon, daytime
-        assertFalse(DarknessRules.isBlackout(4L * DAY + 12540L)); // new moon, still day
-        assertFalse(DarknessRules.isBlackout(4L * DAY + 23460L)); // new moon, dawn
+        assertFalse(DarknessRules.isBlackout(4L * DAY + 12541L)); // vanilla mob-night, sun still visible
+        assertFalse(DarknessRules.isBlackout(4L * DAY + 13000L)); // sunset, sun still visible
+        assertFalse(DarknessRules.isBlackout(4L * DAY + 13802L)); // just before sun fully gone
+        assertFalse(DarknessRules.isBlackout(4L * DAY + 22198L)); // sun reappears
         assertFalse(DarknessRules.isBlackout(0L + 18000L));       // full moon, midnight
         assertFalse(DarknessRules.isBlackout(3L * DAY + 18000L)); // waning crescent, midnight
         assertFalse(DarknessRules.isBlackout(5L * DAY + 18000L)); // waxing crescent, midnight
@@ -58,9 +79,9 @@ class DarknessRulesTest {
     void tonightStageTracksTheUpcomingNight() {
         assertEquals(2, DarknessRules.phaseForTonight(10L * DAY + 6000L));
         assertEquals(2, DarknessRules.phaseForTonight(10L * DAY + 18000L));
-        assertEquals(2, DarknessRules.phaseForTonight(10L * DAY + 23459L));
-        // After dawn the next night belongs to the next day index already.
-        assertEquals(3, DarknessRules.phaseForTonight(10L * DAY + 23460L));
+        assertEquals(2, DarknessRules.phaseForTonight(10L * DAY + 22197L));
+        // Once the sun starts rising after the night, tonight's night belongs to the next day index.
+        assertEquals(3, DarknessRules.phaseForTonight(10L * DAY + 22198L));
         assertEquals(3, DarknessRules.phaseForTonight(10L * DAY + 23999L));
         assertEquals(3, DarknessRules.phaseForTonight(11L * DAY));
     }
@@ -92,13 +113,13 @@ class DarknessRulesTest {
 
     @Test
     void dawnEdgeCaseTargetsTheNextNight() {
-        // 05:10 AM (tick 23500): dawn already broke, so tonight's night is day 11 (phase 3).
-        long dawn = 10L * DAY + 23500L;
+        // 04:12:30 (tick 22250): the sun is already rising, so the upcoming night belongs to day 11.
+        long dawn = 10L * DAY + 22250L;
         assertEquals(3, DarknessRules.phaseForTonight(dawn));
         long newTime = DarknessRules.timeForPhaseTonight(dawn, 2);
-        assertEquals(17L * DAY + 23500L, newTime);
+        assertEquals(17L * DAY + 22250L, newTime);
         assertEquals(2, DarknessRules.phaseForTonight(newTime));
-        assertEquals(23500L, Math.floorMod(newTime, (long) DAY));
+        assertEquals(22250L, Math.floorMod(newTime, (long) DAY));
         assertTrue(newTime >= dawn);
     }
 
@@ -119,6 +140,20 @@ class DarknessRulesTest {
         assertEquals(9L * DAY + 6000L, toPhase1);
         assertEquals(1, DarknessRules.phaseForTonight(toPhase1));
         assertTrue(toPhase1 >= day3Noon);
+    }
+
+    @Test
+    void timeForNightNowJumpsToTheCorrectNightMidnight() {
+        assertEquals(12L * DAY + 18000L, DarknessRules.timeForNightNow(10L * DAY + 6000L, 4));
+        assertEquals(12L * DAY + 18000L, DarknessRules.timeForNightNow(10L * DAY + 22197L, 4));
+        assertEquals(12L * DAY + 18000L, DarknessRules.timeForNightNow(10L * DAY + 22198L, 4));
+        assertEquals(4L * DAY + 18000L, DarknessRules.timeForNightNow(4L * DAY + 22197L, 4));
+        assertEquals(7L * DAY + 18000L, DarknessRules.timeForNightNow(4L * DAY + 18000L, 7));
+        assertEquals(4, DarknessRules.phaseForTonight(DarknessRules.timeForNightNow(10L * DAY + 6000L, 4)));
+        assertEquals(7, DarknessRules.phaseForTonight(DarknessRules.timeForNightNow(4L * DAY + 18000L, 7)));
+        assertEquals(18000L, Math.floorMod(DarknessRules.timeForNightNow(10L * DAY + 6000L, 4), (long) DAY));
+        assertTrue(DarknessRules.isBlackout(DarknessRules.timeForNightNow(10L * DAY + 6000L, 4)));
+        assertTrue(DarknessRules.isBlackout(DarknessRules.timeForNightNow(3L * DAY + 22250L, 4)));
     }
 
     @Test
