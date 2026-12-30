@@ -46,7 +46,7 @@ public final class CaptureHarness {
     private static final int WAIT_SCENE_SETTLE_TICKS = 6;
     private static final int WAIT_NIGHT_RENDER_TICKS = 24;
     private static final int WAIT_TITLE_CLEAR_TICKS = 4;
-    private static final int WAIT_AVATAR_RENDER_TICKS = 5;
+    private static final int WAIT_AVATAR_RENDER_TICKS = 24;
 
     private int stage = 0;
     private int stageTicks = 0;
@@ -112,11 +112,11 @@ public final class CaptureHarness {
             case 3:
                 lockCamera(mc);
                 holdTorch(mc);
+                mc.gameSettings.hideGUI = true;
                 if (stageTicks < WAIT_TITLE_CLEAR_TICKS) {
                     return;
                 }
                 issueServerCommands(mc, "title @a clear");
-                mc.gameSettings.hideGUI = true;
                 stage = 4;
                 stageTicks = 0;
                 break;
