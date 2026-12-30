@@ -1,0 +1,2 @@
+APPROACHING_DARKNESS_CAPTURE: PASS banner=blackout-banner.png avatar=blackout-avatar.png
+worldTime=114000 phase=4 blackoutActive=true
