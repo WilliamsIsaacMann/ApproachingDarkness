@@ -1,5 +1,6 @@
 package com.approachingdarkness;
 
+import com.approachingdarkness.client.CaptureHarness;
 import com.approachingdarkness.client.ClientEvents;
 import com.approachingdarkness.command.CommandApproachingDarkness;
 import com.approachingdarkness.rules.DarknessRules;
@@ -40,6 +41,9 @@ public final class ApproachingDarkness {
             MinecraftForge.EVENT_BUS.register(new ClientEvents());
             LOGGER.info("[ApproachingDarkness] client fog handler registered; blackout rendering is active "
                     + "on new-moon nights only");
+            if (Boolean.getBoolean("approachingdarkness.capture")) {
+                MinecraftForge.EVENT_BUS.register(new CaptureHarness());
+            }
         }
         if (Boolean.getBoolean("approachingdarkness.selftest")) {
             SelfTest.install();
