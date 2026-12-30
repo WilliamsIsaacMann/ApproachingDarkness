@@ -74,7 +74,7 @@ class TransformerTest {
         byte[] out = transformer.transform("net.minecraft.client.renderer.RenderGlobal",
                 "net.minecraft.client.renderer.RenderGlobal",
                 fakeRenderGlobal("renderSky", "renderClouds"));
-        assertRenderGlobalWrapped(out);
+        assertRenderGlobalWrapped(out, "renderSky", "renderClouds");
     }
 
     @Test
@@ -82,19 +82,19 @@ class TransformerTest {
         byte[] out = transformer.transform("net.minecraft.client.renderer.RenderGlobal",
                 "net.minecraft.client.renderer.RenderGlobal",
                 fakeRenderGlobal("func_174976_a", "func_180447_b"));
-        assertRenderGlobalWrapped(out);
+        assertRenderGlobalWrapped(out, "func_174976_a", "func_180447_b");
     }
 
-    private void assertRenderGlobalWrapped(byte[] out) throws Exception {
+    private void assertRenderGlobalWrapped(byte[] out, String skyName, String cloudsName) throws Exception {
         ClassNode cn = parse(out);
-        // wrapper keeps the original name, original body moved to <name>$ad_vanilla
-        assertNotNull(find(cn, "renderSky", "(FI)V"), "renderSky wrapper");
-        assertNotNull(find(cn, "renderSky$ad_vanilla", "(FI)V"), "renderSky original");
-        assertNotNull(find(cn, "renderClouds", "(FIDDD)V"), "renderClouds wrapper");
-        assertNotNull(find(cn, "renderClouds$ad_vanilla", "(FIDDD)V"), "renderClouds original");
+        // wrapper keeps the original (MCP or SRG) name, original body moved to <name>$ad_vanilla
+        assertNotNull(find(cn, skyName, "(FI)V"), skyName + " wrapper");
+        assertNotNull(find(cn, skyName + "$ad_vanilla", "(FI)V"), skyName + " original");
+        assertNotNull(find(cn, cloudsName, "(FIDDD)V"), cloudsName + " wrapper");
+        assertNotNull(find(cn, cloudsName + "$ad_vanilla", "(FIDDD)V"), cloudsName + " original");
 
-        assertWrapper(cn, "renderSky", "(FI)V");
-        assertWrapper(cn, "renderClouds", "(FIDDD)V");
+        assertWrapper(cn, skyName, "(FI)V");
+        assertWrapper(cn, cloudsName, "(FIDDD)V");
         verifyWithAnalyzer(cn);
     }
 
