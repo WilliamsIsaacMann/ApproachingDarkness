@@ -6,3 +6,6 @@ out/
 .DS_Store
 *.log
 ApproachingDarkness-jars/
+
+capture-run*/
+capture-final/
