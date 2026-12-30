@@ -1,0 +1,104 @@
+name: Approaching Darkness - build 1.12.2 Forge
+
+on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '8'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
+          gradle-version: '4.10.3'
+      - name: Prefer the non-rate-limited Maven Central mirror
+        run: |
+          mkdir -p "$HOME/.gradle"
+          cat > "$HOME/.gradle/init.gradle" <<'INIT'
+          def mirror = 'https://maven-central.storage-download.googleapis.com/maven2'
+          if (org.gradle.util.GradleVersion.current() >= org.gradle.util.GradleVersion.version('6.0')) {
+              beforeSettings { settings ->
+                  settings.pluginManagement.repositories.maven { name = 'MavenCentralMirror'; url = mirror }
+              }
+          }
+          allprojects { p ->
+              p.buildscript.repositories.maven { name = 'MavenCentralMirror'; url = mirror }
+              p.repositories.maven { name = 'MavenCentralMirror'; url = mirror }
+          }
+          INIT
+      - name: Build 1.12.2-forge
+        working-directory: 1.12.2-forge
+        run: ./gradlew clean build --no-daemon --stacktrace
+      - name: Verify jar
+        run: |
+          ls -la 1.12.2-forge/build/libs
+          JAR=1.12.2-forge/build/libs/approachingdarkness-1.12.2-forge-1.0.0.jar
+          test -s "$JAR"
+          unzip -p "$JAR" META-INF/MANIFEST.MF | tee /tmp/manifest.txt
+          grep -q 'FMLCorePlugin: com.approachingdarkness.core.ApproachingDarknessPlugin' /tmp/manifest.txt
+          grep -q 'FMLCorePluginContainsFMLMod: true' /tmp/manifest.txt
+          for f in mcmod.info pack.mcmeta icon.png \
+            com/approachingdarkness/ApproachingDarkness.class \
+            com/approachingdarkness/core/ApproachingDarknessPlugin.class \
+            com/approachingdarkness/core/ApproachingDarknessTransformer.class \
+            com/approachingdarkness/core/DarknessHooks.class \
+            com/approachingdarkness/client/ClientHooks.class; do
+            unzip -l "$JAR" | grep -q " $f\$" || { echo "MISSING: $f"; exit 1; }
+          done
+      - name: Verify JUnit tests ran
+        run: |
+          test -d 1.12.2-forge/build/test-results/test
+          grep -q '<testsuite' 1.12.2-forge/build/test-results/test/*.xml
+          grep -h '<testsuite' 1.12.2-forge/build/test-results/test/*.xml | head -10
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: approachingdarkness-build-1.12.2-forge
+          path: 1.12.2-forge/build/libs/*.jar
+          if-no-files-found: warn
+
+  runtime-smoke:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '8'
+      - uses: actions/download-artifact@v4
+        with:
+          name: approachingdarkness-build-1.12.2-forge
+          path: dist
+      - name: Run headless Forge 1.12.2 server self-test
+        run: |
+          set -e
+          ls -la dist
+          mkdir -p server/mods
+          FORGE_URL=https://maven.minecraftforge.net/net/minecraftforge/forge/1.12.2-14.23.5.2847/forge-1.12.2-14.23.5.2847-installer.jar
+          curl -fsSL "$FORGE_URL" -o "$HOME/forge-installer.jar"
+          (cd server && java -Xmx1G -jar "$HOME/forge-installer.jar" --installServer)
+          cp dist/approachingdarkness-1.12.2-forge-1.0.0.jar server/mods/
+          echo "eula=true" > server/eula.txt
+          printf 'level-type=flat\nmax-tick-time=-1\n' > server/server.properties
+          cd server
+          timeout 420s java -Dapproachingdarkness.selftest=true -Xmx1G -jar forge-1.12.2-14.23.5.2847-universal.jar nogui > smoke.log 2>&1 || true
+          echo "=== ApproachingDarkness / selftest lines ==="
+          grep -n "ApproachingDarkness\|APPROACHING_DARKNESS_TEST_RESULT" smoke.log | head -120 || true
+          echo "=== smoke log tail ==="
+          tail -30 smoke.log || true
+          echo "=== assertions ==="
+          grep -q "APPROACHING_DARKNESS_TEST_RESULT: PASS" smoke.log
+          ! grep -q "APPROACHING_DARKNESS_TEST_RESULT: FAIL" smoke.log
+          grep -q "\[ApproachingDarkness/ASM\]" smoke.log
+          grep -q "patched World" smoke.log
+          ! grep -q "Mixin apply failed" smoke.log
