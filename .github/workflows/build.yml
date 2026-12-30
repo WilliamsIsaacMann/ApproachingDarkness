@@ -50,7 +50,9 @@ jobs:
             com/approachingdarkness/core/ApproachingDarknessPlugin.class \
             com/approachingdarkness/core/ApproachingDarknessTransformer.class \
             com/approachingdarkness/core/DarknessHooks.class \
-            com/approachingdarkness/client/ClientHooks.class; do
+            com/approachingdarkness/client/ClientHooks.class \
+            com/approachingdarkness/stage/MoonStageEnforcer.class \
+            com/approachingdarkness/command/CommandApproachingDarkness.class; do
             unzip -l "$JAR" | grep -q " $f\$" || { echo "MISSING: $f"; exit 1; }
           done
       - name: Verify JUnit tests ran
