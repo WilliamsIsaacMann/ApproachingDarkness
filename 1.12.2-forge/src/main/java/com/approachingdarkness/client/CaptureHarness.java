@@ -45,8 +45,8 @@ public final class CaptureHarness {
     private static final int CLEAR_HEIGHT = 12;
     private static final int WAIT_SCENE_SETTLE_TICKS = 6;
     private static final int WAIT_NIGHT_RENDER_TICKS = 24;
-    private static final int WAIT_TITLE_CLEAR_TICKS = 4;
-    private static final int WAIT_AVATAR_RENDER_TICKS = 24;
+    private static final int WAIT_AVATAR_TITLE_DELAY_TICKS = 3;
+    private static final int WAIT_AVATAR_TITLE_TICKS = 18;
 
     private int stage = 0;
     private int stageTicks = 0;
@@ -112,25 +112,23 @@ public final class CaptureHarness {
             case 3:
                 lockCamera(mc);
                 holdTorch(mc);
-                mc.gameSettings.hideGUI = true;
-                if (stageTicks < WAIT_TITLE_CLEAR_TICKS) {
+                if (stageTicks < WAIT_AVATAR_TITLE_DELAY_TICKS) {
                     return;
                 }
-                issueServerCommands(mc, "title @a clear");
+                issueAvatarTitle(mc);
                 stage = 4;
                 stageTicks = 0;
                 break;
             case 4:
                 lockCamera(mc);
                 holdTorch(mc);
-                if (stageTicks < WAIT_AVATAR_RENDER_TICKS) {
+                if (stageTicks < WAIT_AVATAR_TITLE_TICKS) {
                     return;
                 }
-                LOGGER.info("[ApproachingDarkness] capture: avatar frame (HUD hidden) worldTime={} phase={} blackoutActive={}",
+                LOGGER.info("[ApproachingDarkness] capture: avatar frame worldTime={} phase={} blackoutActive={}",
                         mc.world.getWorldTime(), DarknessRules.moonPhase(mc.world.getWorldTime()),
                         ClientHooks.isBlackoutClient());
                 saveScreenshot(mc, "blackout-avatar.png");
-                mc.gameSettings.hideGUI = false;
                 writeResult(mc, true, "banner=blackout-banner.png avatar=blackout-avatar.png");
                 finished = true;
                 break;
@@ -179,6 +177,24 @@ public final class CaptureHarness {
                 exec(server, "title @a times 0 100 10");
                 exec(server, "title @a title {\"text\":\"Approaching Darkness\",\"color\":\"white\",\"bold\":true}");
                 exec(server, "title @a subtitle {\"text\":\"New Moon nights are pitch black - no natural light\",\"color\":\"gray\"}");
+            }
+        });
+    }
+
+
+    private void issueAvatarTitle(final Minecraft mc) {
+        final IntegratedServer server = mc.getIntegratedServer();
+        if (server == null) {
+            return;
+        }
+        LOGGER.info("[ApproachingDarkness] capture: issuing square-avatar title");
+        server.addScheduledTask(new Runnable() {
+            @Override
+            public void run() {
+                exec(server, "title @a clear");
+                exec(server, "title @a times 0 100 10");
+                exec(server, "title @a title {\"text\":\"Approaching\",\"color\":\"white\",\"bold\":true}");
+                exec(server, "title @a subtitle {\"text\":\"Darkness\",\"color\":\"white\",\"bold\":true}");
             }
         });
     }
