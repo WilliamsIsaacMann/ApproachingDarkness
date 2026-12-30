@@ -45,6 +45,7 @@ jobs:
           overrideWidth:1920
           overrideHeight:1080
           fullscreen:false
+          guiScale:2
           OPTIONS
           ls -la run/mods; cat run/options.txt
       - name: Launch real Minecraft 1.12.2 Forge client and capture blackout screenshots

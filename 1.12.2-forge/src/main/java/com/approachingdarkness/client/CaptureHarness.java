@@ -205,10 +205,10 @@ public final class CaptureHarness {
 
     private void lockCamera(Minecraft mc) {
         mc.player.rotationYaw = 0.0F;
-        mc.player.rotationPitch = 14.0F;
+        mc.player.rotationPitch = 10.0F;
         mc.player.rotationYawHead = 0.0F;
         mc.player.prevRotationYaw = 0.0F;
-        mc.player.prevRotationPitch = 14.0F;
+        mc.player.prevRotationPitch = 10.0F;
         mc.player.renderYawOffset = 0.0F;
         mc.player.prevRenderYawOffset = 0.0F;
     }
@@ -362,7 +362,7 @@ public final class CaptureHarness {
 
         // Put the player on the path centre, facing down the lit trail.
         player.rotationYaw = 0.0F;
-        player.rotationPitch = 14.0F;
+        player.rotationPitch = 10.0F;
         player.setPositionAndUpdate(cx + 0.5D, gy + 1.0D, cz + 0.5D);
         player.inventory.currentItem = 0;
         player.inventory.setInventorySlotContents(0, new ItemStack(Blocks.TORCH));
