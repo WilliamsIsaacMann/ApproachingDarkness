@@ -90,8 +90,10 @@ No MixinBooter or other runtime dependency is required.
 
 `.github/workflows/build.yml`:
 
-1. `build` - ForgeGradle 2.3 / Gradle 4.10.3 / Java 8 build + JUnit tests
-   (`DarknessRulesTest`, `TransformerTest`) and jar checks.
+1. `build` - ForgeGradle 2.3 / Gradle 4.10.3 / Java 8 build + 19 JUnit tests
+   (`DarknessRulesTest` 9, `TransformerTest` 7 against synthetic MCP/SRG classes,
+   `RealClassTransformerTest` 3 against the real 1.12.2 `World`, `RenderGlobal`
+   and `EntityRenderer` class files) and jar checks.
 2. `runtime-smoke` - installs a real headless Forge 1.12.2 server, puts the
    built mod jar in `mods/`, runs with `-Dapproachingdarkness.selftest=true` and
    asserts `APPROACHING_DARKNESS_TEST_RESULT: PASS`:
