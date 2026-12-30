@@ -41,7 +41,12 @@ jobs:
         run: |
           mkdir -p run/mods
           cp 1.12.2-forge/build/libs/approachingdarkness-1.12.2-forge-1.0.0.jar run/mods/
-          ls -la run/mods
+          cat > run/options.txt <<'OPTIONS'
+          overrideWidth:1920
+          overrideHeight:1080
+          fullscreen:false
+          OPTIONS
+          ls -la run/mods; cat run/options.txt
       - name: Launch real Minecraft 1.12.2 Forge client and capture blackout screenshots
         id: capture
         continue-on-error: true

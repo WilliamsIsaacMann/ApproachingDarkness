@@ -222,10 +222,17 @@ public final class CaptureHarness {
 
     private void saveScreenshot(Minecraft mc, String name) {
         File base = new File(System.getProperty("approachingdarkness.captureDir", "."));
+        File directory = new File(base, "screenshots");
+        if (!directory.exists() && !directory.mkdirs()) {
+            throw new IllegalStateException("could not create capture directory " + directory.getAbsolutePath());
+        }
         ITextComponent message = ScreenShotHelper.saveScreenshot(base, name, mc.displayWidth, mc.displayHeight, mc.getFramebuffer());
-        File file = new File(new File(base, "screenshots"), name);
+        File file = new File(directory, name);
         LOGGER.info("[ApproachingDarkness] capture: saved {} exists={} bytes={} message={}",
                 file.getAbsolutePath(), file.exists(), file.length(), message == null ? "null" : message.getUnformattedText());
+        if (!file.isFile() || file.length() == 0L) {
+            throw new IllegalStateException("screenshot was not written: " + file.getAbsolutePath());
+        }
     }
 
     private void fail(Minecraft mc, Throwable t) {
