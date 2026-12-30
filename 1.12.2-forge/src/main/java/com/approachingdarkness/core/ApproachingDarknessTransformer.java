@@ -108,7 +108,7 @@ public final class ApproachingDarknessTransformer implements IClassTransformer {
         boolean calc = hookIntReturn(cn, CALC_SKYLIGHT, "adjustSkylightSubtracted", "skylight subtraction") > 0;
         boolean sun = hookFloatReturn(cn, SUN_BRIGHTNESS, "adjustSunBrightness", "sun brightness") > 0;
 
-        System.out.println(TAG + "patched World (" + (calc ? 1 : 0) + (sun ? 1 : 0)
+        System.out.println(TAG + "patched World (" + ((calc ? 1 : 0) + (sun ? 1 : 0))
                 + "/2 targets): " + className + " skylightSubtraction=" + calc
                 + " sunBrightness=" + sun);
         return write(cn);
