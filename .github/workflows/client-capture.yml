@@ -40,7 +40,7 @@ jobs:
       - name: Stage mod for the real client
         run: |
           mkdir -p run/mods
-          cp 1.12.2-forge/build/libs/approachingdarkness-1.12.2-forge-1.0.0.jar run/mods/
+          cp 1.12.2-forge/build/libs/approachingdarkness-1.12.2-forge-1.0.1.jar run/mods/
           cat > run/options.txt <<'OPTIONS'
           overrideWidth:1920
           overrideHeight:1080

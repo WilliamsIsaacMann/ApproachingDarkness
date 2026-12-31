@@ -40,7 +40,7 @@ jobs:
       - name: Verify jar
         run: |
           ls -la 1.12.2-forge/build/libs
-          JAR=1.12.2-forge/build/libs/approachingdarkness-1.12.2-forge-1.0.0.jar
+          JAR=1.12.2-forge/build/libs/approachingdarkness-1.12.2-forge-1.0.1.jar
           test -s "$JAR"
           unzip -p "$JAR" META-INF/MANIFEST.MF | tee /tmp/manifest.txt
           grep -q 'FMLCorePlugin: com.approachingdarkness.core.ApproachingDarknessPlugin' /tmp/manifest.txt
@@ -89,7 +89,7 @@ jobs:
           FORGE_URL=https://maven.minecraftforge.net/net/minecraftforge/forge/1.12.2-14.23.5.2847/forge-1.12.2-14.23.5.2847-installer.jar
           curl -fsSL "$FORGE_URL" -o "$HOME/forge-installer.jar"
           (cd server && java -Xmx1G -jar "$HOME/forge-installer.jar" --installServer)
-          cp dist/approachingdarkness-1.12.2-forge-1.0.0.jar server/mods/
+          cp dist/approachingdarkness-1.12.2-forge-1.0.1.jar server/mods/
           echo "eula=true" > server/eula.txt
           printf 'level-type=flat\nmax-tick-time=-1\n' > server/server.properties
           cd server

@@ -127,7 +127,16 @@ No MixinBooter or other runtime dependency is required.
 
 Download the built jar from the workflow artifact
 `approachingdarkness-build-1.12.2-forge` (file
-`approachingdarkness-1.12.2-forge-1.0.0.jar`).
+`approachingdarkness-1.12.2-forge-1.0.1.jar`).
+
+## Branding
+
+The project avatar, description banner and mod `icon.png` are **real in-game
+Minecraft 1.12.2 screenshots** of this mod's new-moon blackout, captured by
+Minecraft's own `ScreenShotHelper` in the headless real-client CI workflow
+`.github/workflows/client-capture.yml`. The original 1920x1080 frames live in
+`branding/screenshots/`; `python3 tools/make_branding.py` only square-crops and
+resizes them (no painted or synthesized artwork).
 
 ## License
 
